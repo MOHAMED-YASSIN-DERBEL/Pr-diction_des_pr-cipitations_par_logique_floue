@@ -1,0 +1,22 @@
+# Requirements pour le système de prédiction des précipitations
+# Python 3.8+
+
+# Framework Web
+Flask==3.0.0
+flask-cors==4.0.0
+
+# Logique floue
+scikit-fuzzy==0.4.2
+numpy==1.24.3
+
+# Visualisation (optionnel)
+matplotlib==3.7.2
+
+# Gestion des variables d'environnement
+python-dotenv==1.0.0
+
+# Utilitaires
+Werkzeug==3.0.1
+
+# Production (optionnel)
+gunicorn==21.2.0

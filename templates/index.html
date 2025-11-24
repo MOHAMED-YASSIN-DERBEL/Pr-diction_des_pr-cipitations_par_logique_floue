@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prédiction des Précipitations - Logique Floue</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <i class="fas fa-cloud-rain header-icon"></i>
+                <h1>Prédiction des Précipitations</h1>
+                <p class="subtitle">Système expert basé sur la logique floue</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Input Form -->
+            <div class="card input-card">
+                <div class="card-header">
+                    <i class="fas fa-sliders-h"></i>
+                    <h2>Paramètres Météorologiques</h2>
+                </div>
+                <form id="predictionForm" method="POST">
+                    <!-- Température -->
+                    <div class="form-group">
+                        <label for="temperature">
+                            <i class="fas fa-thermometer-half"></i>
+                            Température (°C)
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="number" 
+                                   id="temperature" 
+                                   name="temperature" 
+                                   min="0" 
+                                   max="40" 
+                                   step="0.1" 
+                                   value="{{ inputs.temperature if inputs else '20' }}" 
+                                   required>
+                            <span class="input-value" id="tempValue">20°C</span>
+                        </div>
+                        <input type="range" 
+                               id="tempSlider" 
+                               min="0" 
+                               max="40" 
+                               step="0.5" 
+                               value="{{ inputs.temperature if inputs else '20' }}"
+                               class="slider">
+                        <div class="range-labels">
+                            <span>0°C</span>
+                            <span>40°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Pression -->
+                    <div class="form-group">
+                        <label for="pression">
+                            <i class="fas fa-tachometer-alt"></i>
+                            Pression Atmosphérique (hPa)
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="number" 
+                                   id="pression" 
+                                   name="pression" 
+                                   min="950" 
+                                   max="1050" 
+                                   step="0.1" 
+                                   value="{{ inputs.pression if inputs else '1013' }}" 
+                                   required>
+                            <span class="input-value" id="pressValue">1013 hPa</span>
+                        </div>
+                        <input type="range" 
+                               id="pressSlider" 
+                               min="950" 
+                               max="1050" 
+                               step="1" 
+                               value="{{ inputs.pression if inputs else '1013' }}"
+                               class="slider">
+                        <div class="range-labels">
+                            <span>950 hPa</span>
+                            <span>1050 hPa</span>
+                        </div>
+                    </div>
+
+                    <!-- Humidité -->
+                    <div class="form-group">
+                        <label for="humidite">
+                            <i class="fas fa-tint"></i>
+                            Humidité Relative (%)
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="number" 
+                                   id="humidite" 
+                                   name="humidite" 
+                                   min="0" 
+                                   max="100" 
+                                   step="0.1" 
+                                   value="{{ inputs.humidite if inputs else '60' }}" 
+                                   required>
+                            <span class="input-value" id="humValue">60%</span>
+                        </div>
+                        <input type="range" 
+                               id="humSlider" 
+                               min="0" 
+                               max="100" 
+                               step="1" 
+                               value="{{ inputs.humidite if inputs else '60' }}"
+                               class="slider">
+                        <div class="range-labels">
+                            <span>0%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-predict">
+                        <i class="fas fa-calculator"></i>
+                        Calculer la Prédiction
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results -->
+            {% if prediction is not none %}
+            <div class="card result-card animate-slide-in">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar"></i>
+                    <h2>Résultats de la Prédiction</h2>
+                </div>
+                
+                <!-- Precipitation Value -->
+                <div class="prediction-display">
+                    <div class="prediction-value {{ prediction.precipitation_category|lower if prediction.precipitation_category else '' }}">
+                        <span class="value-number">{{ prediction.precipitation_value }}%</span>
+                        <span class="value-label">Probabilité de précipitations</span>
+                    </div>
+                    
+                    <div class="prediction-category {{ prediction.precipitation_category|lower if prediction.precipitation_category else '' }}">
+                        <i class="fas fa-cloud-showers-heavy"></i>
+                        <span>Niveau : {{ prediction.precipitation_category }}</span>
+                    </div>
+                </div>
+
+                <!-- Precipitation Bar -->
+                <div class="precipitation-bar-container">
+                    <div class="precipitation-bar">
+                        <div class="precipitation-fill {{ prediction.precipitation_category|lower if prediction.precipitation_category else '' }}" 
+                             style="width: {{ prediction.precipitation_value }}%">
+                            <span class="bar-label">{{ prediction.precipitation_value }}%</span>
+                        </div>
+                    </div>
+                    <div class="bar-markers">
+                        <span>Faible</span>
+                        <span>Moyenne</span>
+                        <span>Élevée</span>
+                    </div>
+                </div>
+
+                <!-- Justification -->
+                <div class="justification">
+                    <h3><i class="fas fa-info-circle"></i> Analyse Détaillée</h3>
+                    <p>{{ prediction.justification }}</p>
+                </div>
+
+                <!-- Memberships -->
+                {% if prediction.memberships %}
+                <div class="memberships">
+                    <h3><i class="fas fa-layer-group"></i> Degrés d'Appartenance</h3>
+                    
+                    <div class="membership-grid">
+                        <!-- Température -->
+                        <div class="membership-item">
+                            <h4><i class="fas fa-thermometer-half"></i> Température</h4>
+                            <div class="membership-bars">
+                                <div class="membership-bar-item">
+                                    <span>Basse</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.temperature.basse * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.temperature.basse * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Moyenne</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.temperature.moyenne * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.temperature.moyenne * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Haute</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.temperature.haute * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.temperature.haute * 100)|round(1) }}%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pression -->
+                        <div class="membership-item">
+                            <h4><i class="fas fa-tachometer-alt"></i> Pression</h4>
+                            <div class="membership-bars">
+                                <div class="membership-bar-item">
+                                    <span>Basse</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.pression.basse * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.pression.basse * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Moyenne</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.pression.moyenne * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.pression.moyenne * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Haute</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.pression.haute * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.pression.haute * 100)|round(1) }}%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Humidité -->
+                        <div class="membership-item">
+                            <h4><i class="fas fa-tint"></i> Humidité</h4>
+                            <div class="membership-bars">
+                                <div class="membership-bar-item">
+                                    <span>Faible</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.humidite.faible * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.humidite.faible * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Moyenne</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.humidite.moyenne * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.humidite.moyenne * 100)|round(1) }}%</span>
+                                </div>
+                                <div class="membership-bar-item">
+                                    <span>Élevée</span>
+                                    <div class="membership-bar">
+                                        <div class="membership-fill" style="width: {{ (prediction.memberships.humidite.elevee * 100)|round(1) }}%"></div>
+                                    </div>
+                                    <span class="percentage">{{ (prediction.memberships.humidite.elevee * 100)|round(1) }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Info Card -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <i class="fas fa-lightbulb"></i>
+                    <h2>À Propos du Système</h2>
+                </div>
+                <div class="info-content">
+                    <p>
+                        Ce système utilise la <strong>logique floue</strong> pour prédire les précipitations
+                        en combinant trois paramètres météorologiques :
+                    </p>
+                    <ul>
+                        <li><i class="fas fa-check"></i> Température de l'air (0-40°C)</li>
+                        <li><i class="fas fa-check"></i> Pression atmosphérique (950-1050 hPa)</li>
+                        <li><i class="fas fa-check"></i> Humidité relative (0-100%)</li>
+                    </ul>
+                    <p>
+                        Le moteur d'inférence floue analyse ces données à travers <strong>11 règles expertes</strong>
+                        pour produire une estimation fiable du niveau de précipitation.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>
+                <i class="fas fa-brain"></i> 
+                Système Expert de Prédiction Météorologique | 
+                Logique Floue avec scikit-fuzzy
+            </p>
+            <p class="footer-credits">
+                Développé avec Flask & Python | © 2025
+            </p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
