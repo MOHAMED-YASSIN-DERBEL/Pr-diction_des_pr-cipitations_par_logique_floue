@@ -1,8 +1,8 @@
 # routes/api.py
-# Routes API pour l'application de prédiction météorologique
+# Routes API pour l'application de prédiction du rendement agricole
 
 from flask import Blueprint, request, jsonify
-from models.fuzzy_system import FuzzyPrecipitationPredictor
+from models.fuzzy_system import FuzzyAgriculturalYieldPredictor
 from functools import wraps
 import logging
 
@@ -18,7 +18,7 @@ predictor = None
 def init_predictor(config=None):
     """Initialise le prédicteur flou"""
     global predictor
-    predictor = FuzzyPrecipitationPredictor(config)
+    predictor = FuzzyAgriculturalYieldPredictor(config)
     logger.info("Prédicteur API initialisé")
 
 
@@ -35,9 +35,9 @@ def validate_json(f):
     return decorated_function
 
 
-def validate_weather_data(data):
+def validate_agricultural_data(data):
     """
-    Valide les données météorologiques
+    Valide les données agricoles
     
     Args:
         data: Dictionnaire avec les données
@@ -45,7 +45,7 @@ def validate_weather_data(data):
     Returns:
         tuple: (is_valid, error_message, validated_data)
     """
-    required_fields = ['temperature', 'pression', 'humidite']
+    required_fields = ['humidite_sol', 'temperature', 'precipitations', 'qualite_sol']
     
     # Vérifier la présence des champs requis
     for field in required_fields:
@@ -54,26 +54,31 @@ def validate_weather_data(data):
     
     # Valider et convertir les valeurs
     try:
+        humidite_sol = float(data['humidite_sol'])
         temperature = float(data['temperature'])
-        pression = float(data['pression'])
-        humidite = float(data['humidite'])
+        precipitations = float(data['precipitations'])
+        qualite_sol = float(data['qualite_sol'])
     except (ValueError, TypeError):
         return False, "Les valeurs doivent être des nombres", None
     
     # Valider les plages
-    if not (0 <= temperature <= 40):
-        return False, "La température doit être entre 0 et 40°C", None
+    if not (0 <= humidite_sol <= 100):
+        return False, "L'humidité du sol doit être entre 0 et 100%", None
     
-    if not (950 <= pression <= 1050):
-        return False, "La pression doit être entre 950 et 1050 hPa", None
+    if not (0 <= temperature <= 45):
+        return False, "La température doit être entre 0 et 45°C", None
     
-    if not (0 <= humidite <= 100):
-        return False, "L'humidité doit être entre 0 et 100%", None
+    if not (0 <= precipitations <= 500):
+        return False, "Les précipitations doivent être entre 0 et 500mm", None
+    
+    if not (0 <= qualite_sol <= 100):
+        return False, "La qualité du sol doit être entre 0 et 100", None
     
     return True, None, {
+        'humidite_sol': humidite_sol,
         'temperature': temperature,
-        'pression': pression,
-        'humidite': humidite
+        'precipitations': precipitations,
+        'qualite_sol': qualite_sol
     }
 
 
@@ -83,7 +88,7 @@ def health_check():
     return jsonify({
         'success': True,
         'status': 'healthy',
-        'service': 'Precipitation Prediction API',
+        'service': 'Agricultural Yield Prediction API',
         'version': '1.0.0'
     })
 
@@ -96,16 +101,18 @@ def predict():
     
     Body JSON:
     {
-        "temperature": 25.0,
-        "pression": 1013.0,
-        "humidite": 70.0
+        "humidite_sol": 50.0,
+        "temperature": 22.0,
+        "precipitations": 200.0,
+        "qualite_sol": 60.0
     }
     
     Response:
     {
         "success": true,
-        "precipitation_value": 65.5,
-        "precipitation_category": "Moyenne",
+        "rendement_value": 65.5,
+        "rendement_tonnes_hectare": 7.86,
+        "rendement_category": "Moyen",
         "justification": "...",
         "inputs": {...},
         "memberships": {...}
@@ -115,7 +122,7 @@ def predict():
         data = request.get_json()
         
         # Valider les données
-        is_valid, error_message, validated_data = validate_weather_data(data)
+        is_valid, error_message, validated_data = validate_agricultural_data(data)
         if not is_valid:
             return jsonify({
                 'success': False,
@@ -124,13 +131,14 @@ def predict():
         
         # Effectuer la prédiction
         result = predictor.predict(
+            validated_data['humidite_sol'],
             validated_data['temperature'],
-            validated_data['pression'],
-            validated_data['humidite']
+            validated_data['precipitations'],
+            validated_data['qualite_sol']
         )
         
         if result['success']:
-            logger.info(f"Prédiction réussie: {result['precipitation_value']}%")
+            logger.info(f"Prédiction réussie: {result['rendement_value']}%")
             return jsonify(result), 200
         else:
             logger.error(f"Erreur de prédiction: {result.get('error')}")
@@ -153,8 +161,8 @@ def batch_predict():
     Body JSON:
     {
         "predictions": [
-            {"temperature": 25, "pression": 1013, "humidite": 70},
-            {"temperature": 15, "pression": 990, "humidite": 85}
+            {"humidite_sol": 50, "temperature": 22, "precipitations": 200, "qualite_sol": 60},
+            {"humidite_sol": 30, "temperature": 15, "precipitations": 100, "qualite_sol": 80}
         ]
     }
     """
@@ -177,7 +185,7 @@ def batch_predict():
         errors = []
         
         for idx, pred_data in enumerate(data['predictions']):
-            is_valid, error_message, validated_data = validate_weather_data(pred_data)
+            is_valid, error_message, validated_data = validate_agricultural_data(pred_data)
             
             if not is_valid:
                 errors.append({
@@ -188,9 +196,10 @@ def batch_predict():
                 continue
             
             result = predictor.predict(
+                validated_data['humidite_sol'],
                 validated_data['temperature'],
-                validated_data['pression'],
-                validated_data['humidite']
+                validated_data['precipitations'],
+                validated_data['qualite_sol']
             )
             
             results.append({
@@ -223,41 +232,48 @@ def get_info():
         'system': {
             'type': 'Fuzzy Logic System',
             'algorithm': 'Mamdani Inference',
-            'defuzzification': 'Centroid Method'
+            'defuzzification': 'Centroid Method',
+            'application': 'Agricultural Yield Prediction'
         },
         'inputs': {
-            'temperature': {
-                'name': 'Température',
-                'unit': '°C',
-                'range': [0, 40],
-                'sets': ['basse', 'moyenne', 'haute']
-            },
-            'pression': {
-                'name': 'Pression Atmosphérique',
-                'unit': 'hPa',
-                'range': [950, 1050],
-                'sets': ['basse', 'moyenne', 'haute']
-            },
-            'humidite': {
-                'name': 'Humidité Relative',
+            'humidite_sol': {
+                'name': 'Humidité du Sol',
                 'unit': '%',
                 'range': [0, 100],
                 'sets': ['faible', 'moyenne', 'elevee']
+            },
+            'temperature': {
+                'name': 'Température Moyenne',
+                'unit': '°C',
+                'range': [0, 45],
+                'sets': ['froide', 'optimale', 'chaude']
+            },
+            'precipitations': {
+                'name': 'Précipitations',
+                'unit': 'mm',
+                'range': [0, 500],
+                'sets': ['insuffisantes', 'adequates', 'excessives']
+            },
+            'qualite_sol': {
+                'name': 'Qualité du Sol',
+                'unit': 'indice',
+                'range': [0, 100],
+                'sets': ['pauvre', 'moyenne', 'riche']
             }
         },
         'output': {
-            'precipitation': {
-                'name': 'Précipitation',
-                'unit': '%',
-                'range': [0, 100],
-                'sets': ['faible', 'moyenne', 'elevee']
+            'rendement': {
+                'name': 'Rendement Agricole',
+                'unit': 't/ha',
+                'range': [0, 12],
+                'sets': ['faible', 'moyen', 'eleve']
             }
         },
-        'rules_count': 11,
+        'rules_count': 18,
         'categories': {
-            'faible': {'range': [0, 35], 'description': 'Faible probabilité de pluie'},
-            'moyenne': {'range': [35, 65], 'description': 'Probabilité modérée de pluie'},
-            'elevee': {'range': [65, 100], 'description': 'Forte probabilité de pluie'}
+            'faible': {'range': [0, 35], 'description': 'Rendement insuffisant'},
+            'moyen': {'range': [35, 65], 'description': 'Rendement acceptable'},
+            'eleve': {'range': [65, 100], 'description': 'Excellent rendement'}
         }
     })
 

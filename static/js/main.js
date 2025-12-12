@@ -1,4 +1,4 @@
-// main.js - JavaScript pour l'interactivité de l'application
+// main.js - JavaScript pour l'interactivité de l'application de rendement agricole
 
 document.addEventListener('DOMContentLoaded', function() {
     // Initialisation
@@ -6,13 +6,22 @@ document.addEventListener('DOMContentLoaded', function() {
     setupFormValidation();
     setupAnimations();
     
-    console.log('Application de prédiction météorologique initialisée');
+    console.log('Application de prédiction du rendement agricole initialisée');
 });
 
 /**
  * Configure les sliders pour synchroniser avec les inputs numériques
  */
 function initializeSliders() {
+    // Humidité du Sol
+    const humSolInput = document.getElementById('humidite_sol');
+    const humSolSlider = document.getElementById('humSolSlider');
+    const humSolValue = document.getElementById('humSolValue');
+    
+    if (humSolInput && humSolSlider && humSolValue) {
+        syncInputWithSlider(humSolInput, humSolSlider, humSolValue, '%');
+    }
+    
     // Température
     const tempInput = document.getElementById('temperature');
     const tempSlider = document.getElementById('tempSlider');
@@ -22,22 +31,22 @@ function initializeSliders() {
         syncInputWithSlider(tempInput, tempSlider, tempValue, '°C');
     }
     
-    // Pression
-    const pressInput = document.getElementById('pression');
-    const pressSlider = document.getElementById('pressSlider');
-    const pressValue = document.getElementById('pressValue');
+    // Précipitations
+    const precipInput = document.getElementById('precipitations');
+    const precipSlider = document.getElementById('precipSlider');
+    const precipValue = document.getElementById('precipValue');
     
-    if (pressInput && pressSlider && pressValue) {
-        syncInputWithSlider(pressInput, pressSlider, pressValue, ' hPa');
+    if (precipInput && precipSlider && precipValue) {
+        syncInputWithSlider(precipInput, precipSlider, precipValue, ' mm');
     }
     
-    // Humidité
-    const humInput = document.getElementById('humidite');
-    const humSlider = document.getElementById('humSlider');
-    const humValue = document.getElementById('humValue');
+    // Qualité du Sol
+    const qualSolInput = document.getElementById('qualite_sol');
+    const qualSolSlider = document.getElementById('qualSolSlider');
+    const qualSolValue = document.getElementById('qualSolValue');
     
-    if (humInput && humSlider && humValue) {
-        syncInputWithSlider(humInput, humSlider, humValue, '%');
+    if (qualSolInput && qualSolSlider && qualSolValue) {
+        syncInputWithSlider(qualSolInput, qualSolSlider, qualSolValue, '');
     }
 }
 
@@ -313,9 +322,9 @@ function copyResultsToClipboard() {
     
     if (predictionValue && predictionCategory && justification) {
         const text = `
-Prédiction de Précipitations
-============================
-Probabilité: ${predictionValue.textContent}
+Prédiction du Rendement Agricole
+================================
+Rendement: ${predictionValue.textContent}
 Niveau: ${predictionCategory.textContent}
 
 Analyse:
@@ -363,6 +372,23 @@ style.textContent = `
     @keyframes pulse {
         0%, 100% { transform: scale(1); }
         50% { transform: scale(1.05); }
+    }
+    
+    /* Sliders colorés selon le type */
+    .slider-water::-webkit-slider-thumb {
+        background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%);
+    }
+    
+    .slider-temp::-webkit-slider-thumb {
+        background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    }
+    
+    .slider-rain::-webkit-slider-thumb {
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+    }
+    
+    .slider-soil::-webkit-slider-thumb {
+        background: linear-gradient(135deg, #84cc16 0%, #a3e635 100%);
     }
 `;
 document.head.appendChild(style);

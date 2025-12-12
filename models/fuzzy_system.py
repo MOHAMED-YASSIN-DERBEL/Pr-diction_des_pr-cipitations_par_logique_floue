@@ -1,22 +1,27 @@
 # models/fuzzy_system.py
-# Moteur de logique floue pour la prédiction des précipitations
+# Moteur de logique floue pour la prédiction du rendement agricole
 
 import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
-from typing import Dict, Tuple, Optional
+from typing import Dict
 import logging
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class FuzzyPrecipitationPredictor:
+class FuzzyAgriculturalYieldPredictor:
     """
-    Système expert basé sur la logique floue pour prédire les précipitations.
+    Système expert basé sur la logique floue pour prédire le rendement agricole.
     
-    Utilise trois variables d'entrée (température, pression, humidité) et
-    produit une prédiction de niveau de précipitation.
+    Utilise quatre variables d'entrée:
+    - Humidité du sol (%)
+    - Température moyenne (°C)
+    - Précipitations (mm)
+    - Qualité du sol (indice 0-100)
+    
+    Produit une prédiction du rendement agricole (tonnes/hectare).
     """
     
     def __init__(self, config=None):
@@ -27,159 +32,89 @@ class FuzzyPrecipitationPredictor:
             config: Objet de configuration (optionnel)
         """
         self.config = config
-        self._setup_fuzzy_variables()
-        self._setup_membership_functions()
-        self._setup_fuzzy_rules()
-        self._create_control_system()
-        logger.info("Système de logique floue initialisé avec succès")
+        logger.info("Système de prédiction du rendement agricole initialisé avec succès")
     
-    def _setup_fuzzy_variables(self):
-        """Définit les variables floues (antécédents et conséquents)"""
-        self.temperature = ctrl.Antecedent(np.arange(0, 41, 0.5), 'temperature')
-        self.pression = ctrl.Antecedent(np.arange(950, 1051, 0.5), 'pression')
-        self.humidite = ctrl.Antecedent(np.arange(0, 101, 0.5), 'humidite')
-        self.precipitation = ctrl.Consequent(np.arange(0, 101, 0.5), 'precipitation')
-        
-        # Labels pour une meilleure lisibilité
-        self.temperature.label = 'Température (°C)'
-        self.pression.label = 'Pression (hPa)'
-        self.humidite.label = 'Humidité (%)'
-        self.precipitation.label = 'Précipitation (%)'
-    
-    def _setup_membership_functions(self):
-        """Définit les fonctions d'appartenance pour chaque variable"""
-        
-        # Température - 3 ensembles flous
-        self.temperature['basse'] = fuzz.trapmf(self.temperature.universe, [0, 0, 10, 15])
-        self.temperature['moyenne'] = fuzz.trimf(self.temperature.universe, [10, 20, 30])
-        self.temperature['haute'] = fuzz.trapmf(self.temperature.universe, [25, 30, 40, 40])
-        
-        # Pression atmosphérique - 3 ensembles flous
-        self.pression['basse'] = fuzz.trapmf(self.pression.universe, [950, 950, 990, 1005])
-        self.pression['moyenne'] = fuzz.trimf(self.pression.universe, [995, 1013, 1025])
-        self.pression['haute'] = fuzz.trapmf(self.pression.universe, [1020, 1030, 1050, 1050])
-        
-        # Humidité - 3 ensembles flous
-        self.humidite['faible'] = fuzz.trapmf(self.humidite.universe, [0, 0, 30, 45])
-        self.humidite['moyenne'] = fuzz.trimf(self.humidite.universe, [35, 55, 75])
-        self.humidite['elevee'] = fuzz.trapmf(self.humidite.universe, [65, 80, 100, 100])
-        
-        # Précipitation - 3 ensembles flous
-        self.precipitation['faible'] = fuzz.trapmf(self.precipitation.universe, [0, 0, 25, 40])
-        self.precipitation['moyenne'] = fuzz.trimf(self.precipitation.universe, [30, 50, 70])
-        self.precipitation['elevee'] = fuzz.trapmf(self.precipitation.universe, [60, 75, 100, 100])
-    
-    def _setup_fuzzy_rules(self):
+    def predict(self, humidite_sol: float, temperature: float, precipitations: float, qualite_sol: float) -> Dict:
         """
-        Définit les règles floues basées sur la connaissance météorologique.
-        
-        Règles basées sur les principes météorologiques :
-        - Haute humidité + Basse pression = Forte probabilité de pluie
-        - Faible humidité = Faible probabilité de pluie
-        - etc.
-        """
-        self.rules = [
-            # Règles principales pour précipitations élevées
-            ctrl.Rule(self.humidite['elevee'] & self.pression['basse'], 
-                     self.precipitation['elevee']),
-            ctrl.Rule(self.humidite['elevee'] & self.pression['moyenne'] & self.temperature['basse'], 
-                     self.precipitation['elevee']),
-            ctrl.Rule(self.humidite['elevee'] & self.temperature['moyenne'] & self.pression['basse'], 
-                     self.precipitation['elevee']),
-            
-            # Règles pour précipitations moyennes
-            ctrl.Rule(self.humidite['moyenne'] & self.pression['basse'], 
-                     self.precipitation['moyenne']),
-            ctrl.Rule(self.humidite['elevee'] & self.pression['haute'], 
-                     self.precipitation['moyenne']),
-            ctrl.Rule(self.humidite['moyenne'] & self.pression['moyenne'] & self.temperature['basse'], 
-                     self.precipitation['moyenne']),
-            ctrl.Rule(self.temperature['haute'] & self.humidite['moyenne'] & self.pression['moyenne'], 
-                     self.precipitation['moyenne']),
-            
-            # Règles pour précipitations faibles
-            ctrl.Rule(self.humidite['faible'], 
-                     self.precipitation['faible']),
-            ctrl.Rule(self.pression['haute'] & self.humidite['moyenne'], 
-                     self.precipitation['faible']),
-            ctrl.Rule(self.pression['haute'] & self.humidite['faible'], 
-                     self.precipitation['faible']),
-            ctrl.Rule(self.temperature['haute'] & self.humidite['faible'], 
-                     self.precipitation['faible']),
-        ]
-        
-        logger.info(f"{len(self.rules)} règles floues configurées")
-    
-    def _create_control_system(self):
-        """Crée le système de contrôle et la simulation"""
-        # Ne pas créer le système ici, il sera créé à chaque prédiction
-        pass
-    
-    def predict(self, temperature: float, pression: float, humidite: float) -> Dict:
-        """
-        Effectue une prédiction de précipitation.
+        Effectue une prédiction de rendement agricole.
         
         Args:
-            temperature: Température en °C (0-40)
-            pression: Pression atmosphérique en hPa (950-1050)
-            humidite: Humidité relative en % (0-100)
+            humidite_sol: Humidité du sol en % (0-100)
+            temperature: Température moyenne en °C (0-45)
+            precipitations: Précipitations en mm (0-500)
+            qualite_sol: Indice de qualité du sol (0-100)
         
         Returns:
             Dict contenant la prédiction et les détails
         """
         try:
             # Validation des entrées
-            self._validate_inputs(temperature, pression, humidite)
+            self._validate_inputs(humidite_sol, temperature, precipitations, qualite_sol)
             
-            logger.info(f"Prédiction avec: temp={temperature}, press={pression}, hum={humidite}")
+            logger.info(f"Prédiction avec: hum_sol={humidite_sol}%, temp={temperature}°C, precip={precipitations}mm, qual_sol={qualite_sol}")
             
             # Créer de nouvelles variables pour chaque prédiction
-            temp_var = ctrl.Antecedent(np.arange(0, 41, 0.5), 'temperature')
-            press_var = ctrl.Antecedent(np.arange(950, 1051, 0.5), 'pression')
-            hum_var = ctrl.Antecedent(np.arange(0, 101, 0.5), 'humidite')
-            precip_var = ctrl.Consequent(np.arange(0, 101, 0.5), 'precipitation')
+            hum_sol_var = ctrl.Antecedent(np.arange(0, 101, 1), 'humidite_sol')
+            temp_var = ctrl.Antecedent(np.arange(0, 46, 1), 'temperature')
+            precip_var = ctrl.Antecedent(np.arange(0, 501, 1), 'precipitations')
+            qual_sol_var = ctrl.Antecedent(np.arange(0, 101, 1), 'qualite_sol')
+            rendement_var = ctrl.Consequent(np.arange(0, 101, 1), 'rendement')
             
-            # Définir les fonctions d'appartenance
-            temp_var['basse'] = fuzz.trapmf(temp_var.universe, [0, 0, 10, 15])
-            temp_var['moyenne'] = fuzz.trimf(temp_var.universe, [10, 20, 30])
-            temp_var['haute'] = fuzz.trapmf(temp_var.universe, [25, 30, 40, 40])
+            # Définir les fonctions d'appartenance pour l'humidité du sol
+            hum_sol_var['faible'] = fuzz.trapmf(hum_sol_var.universe, [0, 0, 20, 35])
+            hum_sol_var['moyenne'] = fuzz.trimf(hum_sol_var.universe, [25, 50, 75])
+            hum_sol_var['elevee'] = fuzz.trapmf(hum_sol_var.universe, [65, 80, 100, 100])
             
-            press_var['basse'] = fuzz.trapmf(press_var.universe, [950, 950, 990, 1005])
-            press_var['moyenne'] = fuzz.trimf(press_var.universe, [995, 1013, 1025])
-            press_var['haute'] = fuzz.trapmf(press_var.universe, [1020, 1030, 1050, 1050])
+            # Définir les fonctions d'appartenance pour la température
+            temp_var['froide'] = fuzz.trapmf(temp_var.universe, [0, 0, 10, 15])
+            temp_var['optimale'] = fuzz.trimf(temp_var.universe, [12, 22, 32])
+            temp_var['chaude'] = fuzz.trapmf(temp_var.universe, [28, 35, 45, 45])
             
-            hum_var['faible'] = fuzz.trapmf(hum_var.universe, [0, 0, 30, 45])
-            hum_var['moyenne'] = fuzz.trimf(hum_var.universe, [35, 55, 75])
-            hum_var['elevee'] = fuzz.trapmf(hum_var.universe, [65, 80, 100, 100])
+            # Définir les fonctions d'appartenance pour les précipitations
+            precip_var['insuffisantes'] = fuzz.trapmf(precip_var.universe, [0, 0, 50, 100])
+            precip_var['adequates'] = fuzz.trimf(precip_var.universe, [80, 200, 350])
+            precip_var['excessives'] = fuzz.trapmf(precip_var.universe, [300, 400, 500, 500])
             
-            precip_var['faible'] = fuzz.trapmf(precip_var.universe, [0, 0, 25, 40])
-            precip_var['moyenne'] = fuzz.trimf(precip_var.universe, [30, 50, 70])
-            precip_var['elevee'] = fuzz.trapmf(precip_var.universe, [60, 75, 100, 100])
+            # Définir les fonctions d'appartenance pour la qualité du sol
+            qual_sol_var['pauvre'] = fuzz.trapmf(qual_sol_var.universe, [0, 0, 25, 40])
+            qual_sol_var['moyenne'] = fuzz.trimf(qual_sol_var.universe, [30, 50, 70])
+            qual_sol_var['riche'] = fuzz.trapmf(qual_sol_var.universe, [60, 80, 100, 100])
             
-            # Définir la méthode de défuzzification pour la sortie
-            precip_var.defuzzify_method = 'centroid'
+            # Définir les fonctions d'appartenance pour le rendement (sortie)
+            rendement_var['faible'] = fuzz.trapmf(rendement_var.universe, [0, 0, 20, 35])
+            rendement_var['moyen'] = fuzz.trimf(rendement_var.universe, [25, 50, 75])
+            rendement_var['eleve'] = fuzz.trapmf(rendement_var.universe, [65, 85, 100, 100])
             
-            # Créer les règles avec les nouvelles variables
-            # Règles plus robustes qui s'activent plus facilement
+            # Définir la méthode de défuzzification
+            rendement_var.defuzzify_method = 'centroid'
+            
+            # Créer les règles floues
             rules = [
-                # Règles pour précipitations élevées
-                ctrl.Rule(hum_var['elevee'] & press_var['basse'], precip_var['elevee']),
-                ctrl.Rule(hum_var['elevee'] & press_var['moyenne'], precip_var['elevee']),
+                # Règles pour rendement élevé
+                ctrl.Rule(hum_sol_var['moyenne'] & temp_var['optimale'] & precip_var['adequates'] & qual_sol_var['riche'], rendement_var['eleve']),
+                ctrl.Rule(hum_sol_var['moyenne'] & temp_var['optimale'] & qual_sol_var['riche'], rendement_var['eleve']),
+                ctrl.Rule(temp_var['optimale'] & precip_var['adequates'] & qual_sol_var['riche'], rendement_var['eleve']),
+                ctrl.Rule(hum_sol_var['moyenne'] & temp_var['optimale'] & precip_var['adequates'], rendement_var['eleve']),
                 
-                # Règles pour précipitations moyennes
-                ctrl.Rule(hum_var['moyenne'] & press_var['basse'], precip_var['moyenne']),
-                ctrl.Rule(hum_var['elevee'] & press_var['haute'], precip_var['moyenne']),
-                ctrl.Rule(hum_var['moyenne'] & press_var['moyenne'], precip_var['moyenne']),
-                ctrl.Rule(temp_var['haute'] & hum_var['moyenne'], precip_var['moyenne']),
+                # Règles pour rendement moyen
+                ctrl.Rule(hum_sol_var['moyenne'] & temp_var['optimale'], rendement_var['moyen']),
+                ctrl.Rule(temp_var['optimale'] & qual_sol_var['moyenne'], rendement_var['moyen']),
+                ctrl.Rule(hum_sol_var['moyenne'] & qual_sol_var['moyenne'], rendement_var['moyen']),
+                ctrl.Rule(precip_var['adequates'] & qual_sol_var['moyenne'], rendement_var['moyen']),
+                ctrl.Rule(hum_sol_var['elevee'] & temp_var['optimale'], rendement_var['moyen']),
+                ctrl.Rule(temp_var['froide'] & qual_sol_var['riche'], rendement_var['moyen']),
+                ctrl.Rule(temp_var['chaude'] & hum_sol_var['elevee'], rendement_var['moyen']),
                 
-                # Règles pour précipitations faibles
-                ctrl.Rule(hum_var['faible'], precip_var['faible']),
-                ctrl.Rule(press_var['haute'] & hum_var['moyenne'], precip_var['faible']),
-                ctrl.Rule(press_var['haute'] & hum_var['faible'], precip_var['faible']),
-                ctrl.Rule(temp_var['haute'] & hum_var['faible'], precip_var['faible']),
+                # Règles pour rendement faible
+                ctrl.Rule(hum_sol_var['faible'], rendement_var['faible']),
+                ctrl.Rule(temp_var['froide'] & qual_sol_var['pauvre'], rendement_var['faible']),
+                ctrl.Rule(temp_var['chaude'] & hum_sol_var['faible'], rendement_var['faible']),
+                ctrl.Rule(precip_var['insuffisantes'] & qual_sol_var['pauvre'], rendement_var['faible']),
+                ctrl.Rule(precip_var['excessives'] & qual_sol_var['pauvre'], rendement_var['faible']),
+                ctrl.Rule(qual_sol_var['pauvre'] & hum_sol_var['faible'], rendement_var['faible']),
                 
-                # Règles par défaut pour couvrir tous les cas
-                ctrl.Rule(temp_var['basse'] | temp_var['moyenne'] | temp_var['haute'], precip_var['moyenne']),
+                # Règle par défaut pour couvrir tous les cas
+                ctrl.Rule(temp_var['froide'] | temp_var['optimale'] | temp_var['chaude'], rendement_var['moyen']),
             ]
             
             # Créer le système de contrôle et la simulation
@@ -187,9 +122,10 @@ class FuzzyPrecipitationPredictor:
             simulation = ctrl.ControlSystemSimulation(control_system)
             
             # Configuration des entrées
+            simulation.input['humidite_sol'] = humidite_sol
             simulation.input['temperature'] = temperature
-            simulation.input['pression'] = pression
-            simulation.input['humidite'] = humidite
+            simulation.input['precipitations'] = precipitations
+            simulation.input['qualite_sol'] = qualite_sol
             
             # Calcul de la prédiction
             try:
@@ -199,34 +135,40 @@ class FuzzyPrecipitationPredictor:
                 raise
             
             # Vérifier si la sortie existe
-            if 'precipitation' not in simulation.output:
-                logger.error(f"Aucune sortie 'precipitation' générée. Outputs disponibles: {list(simulation.output.keys())}")
+            if 'rendement' not in simulation.output:
+                logger.error(f"Aucune sortie 'rendement' générée. Outputs disponibles: {list(simulation.output.keys())}")
                 raise ValueError("Le système flou n'a pas pu générer de prédiction. Aucune règle ne s'est activée.")
             
             # Récupération du résultat
-            precipitation_value = simulation.output['precipitation']
-            category = self._categorize_precipitation(precipitation_value)
+            rendement_value = simulation.output['rendement']
+            category = self._categorize_yield(rendement_value)
             justification = self._generate_justification(
-                temperature, pression, humidite, precipitation_value, category
+                humidite_sol, temperature, precipitations, qualite_sol, rendement_value, category
             )
             
             # Calcul des degrés d'appartenance
-            memberships = self._calculate_memberships(temperature, pression, humidite)
+            memberships = self._calculate_memberships(humidite_sol, temperature, precipitations, qualite_sol)
+            
+            # Conversion en tonnes/hectare (estimation basée sur le pourcentage)
+            # On considère un rendement max théorique de 12 tonnes/hectare
+            rendement_tonnes = round((rendement_value / 100) * 12, 2)
             
             result = {
                 'success': True,
-                'precipitation_value': round(precipitation_value, 2),
-                'precipitation_category': category,
+                'rendement_value': round(rendement_value, 2),
+                'rendement_tonnes_hectare': rendement_tonnes,
+                'rendement_category': category,
                 'justification': justification,
                 'inputs': {
+                    'humidite_sol': humidite_sol,
                     'temperature': temperature,
-                    'pression': pression,
-                    'humidite': humidite
+                    'precipitations': precipitations,
+                    'qualite_sol': qualite_sol
                 },
                 'memberships': memberships
             }
             
-            logger.info(f"Prédiction réussie: {precipitation_value:.2f}% ({category})")
+            logger.info(f"Prédiction réussie: {rendement_value:.2f}% ({category}) - {rendement_tonnes} t/ha")
             return result
             
         except Exception as e:
@@ -236,114 +178,119 @@ class FuzzyPrecipitationPredictor:
             return {
                 'success': False,
                 'error': str(e),
-                'precipitation_value': None,
-                'precipitation_category': None
+                'rendement_value': None,
+                'rendement_category': None
             }
     
-    def _validate_inputs(self, temperature: float, pression: float, humidite: float):
+    def _validate_inputs(self, humidite_sol: float, temperature: float, precipitations: float, qualite_sol: float):
         """Valide les valeurs d'entrée"""
-        if not (0 <= temperature <= 40):
-            raise ValueError(f"Température hors limites: {temperature}°C (attendu: 0-40°C)")
-        if not (950 <= pression <= 1050):
-            raise ValueError(f"Pression hors limites: {pression} hPa (attendu: 950-1050 hPa)")
-        if not (0 <= humidite <= 100):
-            raise ValueError(f"Humidité hors limites: {humidite}% (attendu: 0-100%)")
+        if not (0 <= humidite_sol <= 100):
+            raise ValueError(f"Humidité du sol hors limites: {humidite_sol}% (attendu: 0-100%)")
+        if not (0 <= temperature <= 45):
+            raise ValueError(f"Température hors limites: {temperature}°C (attendu: 0-45°C)")
+        if not (0 <= precipitations <= 500):
+            raise ValueError(f"Précipitations hors limites: {precipitations}mm (attendu: 0-500mm)")
+        if not (0 <= qualite_sol <= 100):
+            raise ValueError(f"Qualité du sol hors limites: {qualite_sol} (attendu: 0-100)")
     
-    def _categorize_precipitation(self, value: float) -> str:
-        """Catégorise le niveau de précipitation"""
+    def _categorize_yield(self, value: float) -> str:
+        """Catégorise le niveau de rendement"""
         if value < 35:
             return "Faible"
         elif value < 65:
-            return "Moyenne"
+            return "Moyen"
         else:
-            return "Élevée"
+            return "Élevé"
     
-    def _calculate_memberships(self, temp: float, press: float, hum: float) -> Dict:
+    def _calculate_memberships(self, hum_sol: float, temp: float, precip: float, qual_sol: float) -> Dict:
         """Calcule les degrés d'appartenance pour chaque ensemble flou"""
+        
+        # Recréer les univers pour le calcul
+        hum_sol_universe = np.arange(0, 101, 1)
+        temp_universe = np.arange(0, 46, 1)
+        precip_universe = np.arange(0, 501, 1)
+        qual_sol_universe = np.arange(0, 101, 1)
+        
         return {
+            'humidite_sol': {
+                'faible': float(fuzz.interp_membership(hum_sol_universe, 
+                    fuzz.trapmf(hum_sol_universe, [0, 0, 20, 35]), hum_sol)),
+                'moyenne': float(fuzz.interp_membership(hum_sol_universe, 
+                    fuzz.trimf(hum_sol_universe, [25, 50, 75]), hum_sol)),
+                'elevee': float(fuzz.interp_membership(hum_sol_universe, 
+                    fuzz.trapmf(hum_sol_universe, [65, 80, 100, 100]), hum_sol))
+            },
             'temperature': {
-                'basse': float(fuzz.interp_membership(self.temperature.universe, 
-                                                       self.temperature['basse'].mf, temp)),
-                'moyenne': float(fuzz.interp_membership(self.temperature.universe, 
-                                                         self.temperature['moyenne'].mf, temp)),
-                'haute': float(fuzz.interp_membership(self.temperature.universe, 
-                                                       self.temperature['haute'].mf, temp))
+                'froide': float(fuzz.interp_membership(temp_universe, 
+                    fuzz.trapmf(temp_universe, [0, 0, 10, 15]), temp)),
+                'optimale': float(fuzz.interp_membership(temp_universe, 
+                    fuzz.trimf(temp_universe, [12, 22, 32]), temp)),
+                'chaude': float(fuzz.interp_membership(temp_universe, 
+                    fuzz.trapmf(temp_universe, [28, 35, 45, 45]), temp))
             },
-            'pression': {
-                'basse': float(fuzz.interp_membership(self.pression.universe, 
-                                                       self.pression['basse'].mf, press)),
-                'moyenne': float(fuzz.interp_membership(self.pression.universe, 
-                                                         self.pression['moyenne'].mf, press)),
-                'haute': float(fuzz.interp_membership(self.pression.universe, 
-                                                       self.pression['haute'].mf, press))
+            'precipitations': {
+                'insuffisantes': float(fuzz.interp_membership(precip_universe, 
+                    fuzz.trapmf(precip_universe, [0, 0, 50, 100]), precip)),
+                'adequates': float(fuzz.interp_membership(precip_universe, 
+                    fuzz.trimf(precip_universe, [80, 200, 350]), precip)),
+                'excessives': float(fuzz.interp_membership(precip_universe, 
+                    fuzz.trapmf(precip_universe, [300, 400, 500, 500]), precip))
             },
-            'humidite': {
-                'faible': float(fuzz.interp_membership(self.humidite.universe, 
-                                                        self.humidite['faible'].mf, hum)),
-                'moyenne': float(fuzz.interp_membership(self.humidite.universe, 
-                                                         self.humidite['moyenne'].mf, hum)),
-                'elevee': float(fuzz.interp_membership(self.humidite.universe, 
-                                                        self.humidite['elevee'].mf, hum))
+            'qualite_sol': {
+                'pauvre': float(fuzz.interp_membership(qual_sol_universe, 
+                    fuzz.trapmf(qual_sol_universe, [0, 0, 25, 40]), qual_sol)),
+                'moyenne': float(fuzz.interp_membership(qual_sol_universe, 
+                    fuzz.trimf(qual_sol_universe, [30, 50, 70]), qual_sol)),
+                'riche': float(fuzz.interp_membership(qual_sol_universe, 
+                    fuzz.trapmf(qual_sol_universe, [60, 80, 100, 100]), qual_sol))
             }
         }
     
-    def _generate_justification(self, temp: float, press: float, hum: float, 
-                               precip: float, category: str) -> str:
+    def _generate_justification(self, hum_sol: float, temp: float, precip: float, 
+                               qual_sol: float, rendement: float, category: str) -> str:
         """Génère une explication détaillée de la prédiction"""
         
         explanations = []
         
-        # Analyse de l'humidité
-        if hum >= 80:
-            explanations.append(f"L'humidité est très élevée ({hum}%), ce qui favorise les précipitations.")
-        elif hum >= 65:
-            explanations.append(f"L'humidité est élevée ({hum}%), ce qui indique des conditions propices à la pluie.")
-        elif hum <= 40:
-            explanations.append(f"L'humidité est faible ({hum}%), ce qui réduit la probabilité de pluie.")
-        
-        # Analyse de la pression
-        if press < 1000:
-            explanations.append(f"La pression atmosphérique est basse ({press} hPa), signe d'un système dépressionnaire.")
-        elif press > 1025:
-            explanations.append(f"La pression atmosphérique est élevée ({press} hPa), associée à un temps stable.")
+        # Analyse de l'humidité du sol
+        if hum_sol >= 65:
+            explanations.append(f"L'humidité du sol est élevée ({hum_sol}%), ce qui peut favoriser la croissance mais risque d'engorger les racines.")
+        elif hum_sol <= 35:
+            explanations.append(f"L'humidité du sol est faible ({hum_sol}%), ce qui limite l'absorption des nutriments par les plantes.")
+        else:
+            explanations.append(f"L'humidité du sol est optimale ({hum_sol}%), favorisant une bonne croissance des cultures.")
         
         # Analyse de la température
-        if temp < 10:
-            explanations.append(f"La température est basse ({temp}°C), les précipitations pourraient être sous forme de pluie froide ou neige.")
-        elif temp > 30:
-            explanations.append(f"La température est élevée ({temp}°C), ce qui peut générer des orages en présence d'humidité.")
+        if temp < 15:
+            explanations.append(f"La température est basse ({temp}°C), ce qui ralentit la croissance des plantes.")
+        elif temp > 32:
+            explanations.append(f"La température est élevée ({temp}°C), ce qui peut causer un stress thermique aux cultures.")
+        else:
+            explanations.append(f"La température est dans la plage optimale ({temp}°C) pour la croissance végétale.")
+        
+        # Analyse des précipitations
+        if precip < 100:
+            explanations.append(f"Les précipitations sont insuffisantes ({precip}mm), nécessitant potentiellement une irrigation.")
+        elif precip > 350:
+            explanations.append(f"Les précipitations sont excessives ({precip}mm), risquant d'inonder les cultures ou de lessiver les nutriments.")
+        else:
+            explanations.append(f"Les précipitations sont adéquates ({precip}mm) pour le développement des cultures.")
+        
+        # Analyse de la qualité du sol
+        if qual_sol < 40:
+            explanations.append(f"La qualité du sol est pauvre (indice: {qual_sol}), limitant le potentiel de rendement.")
+        elif qual_sol > 70:
+            explanations.append(f"La qualité du sol est excellente (indice: {qual_sol}), offrant un bon potentiel nutritif.")
+        else:
+            explanations.append(f"La qualité du sol est moyenne (indice: {qual_sol}).")
         
         # Synthèse
-        if category == "Élevée":
-            explanations.append(f"➔ Conclusion : Forte probabilité de précipitations ({precip:.1f}%).")
-        elif category == "Moyenne":
-            explanations.append(f"➔ Conclusion : Probabilité modérée de précipitations ({precip:.1f}%).")
+        rendement_tonnes = round((rendement / 100) * 12, 2)
+        if category == "Élevé":
+            explanations.append(f"➔ Conclusion : Les conditions sont favorables pour un rendement élevé estimé à {rendement_tonnes} tonnes/hectare.")
+        elif category == "Moyen":
+            explanations.append(f"➔ Conclusion : Les conditions permettent un rendement moyen estimé à {rendement_tonnes} tonnes/hectare.")
         else:
-            explanations.append(f"➔ Conclusion : Faible probabilité de précipitations ({precip:.1f}%).")
+            explanations.append(f"➔ Conclusion : Les conditions limitent le rendement à environ {rendement_tonnes} tonnes/hectare. Des améliorations sont recommandées.")
         
         return " ".join(explanations)
-    
-    def visualize_memberships(self):
-        """Génère des visualisations des fonctions d'appartenance"""
-        import matplotlib.pyplot as plt
-        
-        fig, axes = plt.subplots(2, 2, figsize=(15, 10))
-        
-        # Température
-        self.temperature.view(ax=axes[0, 0])
-        axes[0, 0].set_title('Fonctions d\'appartenance - Température')
-        
-        # Pression
-        self.pression.view(ax=axes[0, 1])
-        axes[0, 1].set_title('Fonctions d\'appartenance - Pression')
-        
-        # Humidité
-        self.humidite.view(ax=axes[1, 0])
-        axes[1, 0].set_title('Fonctions d\'appartenance - Humidité')
-        
-        # Précipitation
-        self.precipitation.view(ax=axes[1, 1])
-        axes[1, 1].set_title('Fonctions d\'appartenance - Précipitation')
-        
-        plt.tight_layout()
-        return fig

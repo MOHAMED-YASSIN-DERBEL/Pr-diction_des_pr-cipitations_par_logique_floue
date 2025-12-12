@@ -1,28 +1,109 @@
-# 🌧️ Système de Prédiction des Précipitations par Logique Floue
+# 🌾 Système de Prédiction du Rendement Agricole par Logique Floue
 
-Application web professionnelle utilisant la logique floue pour prédire les précipitations météorologiques à partir de la température, pression atmosphérique et humidité.
+Application web professionnelle utilisant la logique floue pour prédire le rendement agricole à partir de l'humidité du sol, la température, les précipitations et la qualité du sol.
 
 ## 📋 Aperçu du Projet
 
-Ce système expert utilise **11 règles floues** pour analyser les conditions météorologiques et fournir une prédiction fiable du niveau de précipitations. L'application propose à la fois une interface web interactive et une API REST complète.
+Ce système expert utilise **18 règles floues** pour analyser les conditions agricoles et fournir une prédiction fiable du rendement en tonnes par hectare. L'application propose à la fois une interface web interactive et une API REST complète.
 
 ### ✨ Fonctionnalités Principales
 
 - 🎯 **Prédiction précise** basée sur la logique floue (Mamdani)
-- 🎨 **Interface moderne** avec design responsive
+- 🎨 **Interface moderne** avec design responsive et thème sombre
 - 📊 **Visualisation des degrés d'appartenance** pour chaque variable
 - 🔍 **Justifications détaillées** des prédictions
 - 🚀 **API REST complète** pour l'intégration
 - 📱 **Compatible mobile** et tous navigateurs
 - ⚡ **Performance optimisée** avec validation en temps réel
 
+## 🧠 Variables du Système Flou
+
+### Variables d'Entrée
+
+| Variable | Plage | Ensembles Flous |
+|----------|-------|-----------------|
+| **Humidité du Sol** | 0-100% | Faible, Moyenne, Élevée |
+| **Température** | 0-45°C | Froide, Optimale, Chaude |
+| **Précipitations** | 0-500mm | Faibles, Modérées, Abondantes |
+| **Qualité du Sol** | 0-100 | Pauvre, Moyenne, Riche |
+
+### Variable de Sortie
+
+| Variable | Plage | Ensembles Flous |
+|----------|-------|-----------------|
+| **Rendement** | 0-100% → 0-12 t/ha | Faible, Moyen, Élevé |
+
+## 📜 Règles Floues (18 règles)
+
+Le système utilise des règles expertes basées sur les connaissances agronomiques :
+
+### 🌟 Règles pour Rendement Élevé (4 règles)
+
+| # | Condition | Résultat |
+|---|-----------|----------|
+| 1 | Humidité moyenne **ET** Température optimale **ET** Précipitations adéquates **ET** Sol riche | ✅ Rendement élevé |
+| 2 | Humidité moyenne **ET** Température optimale **ET** Sol riche | ✅ Rendement élevé |
+| 3 | Température optimale **ET** Précipitations adéquates **ET** Sol riche | ✅ Rendement élevé |
+| 4 | Humidité moyenne **ET** Température optimale **ET** Précipitations adéquates | ✅ Rendement élevé |
+
+### 📊 Règles pour Rendement Moyen (8 règles)
+
+| # | Condition | Résultat |
+|---|-----------|----------|
+| 5 | Humidité moyenne **ET** Température optimale | 📊 Rendement moyen |
+| 6 | Température optimale **ET** Sol moyenne | 📊 Rendement moyen |
+| 7 | Humidité moyenne **ET** Sol moyenne | 📊 Rendement moyen |
+| 8 | Précipitations adéquates **ET** Sol moyenne | 📊 Rendement moyen |
+| 9 | Humidité élevée **ET** Température optimale | 📊 Rendement moyen |
+| 10 | Température froide **ET** Sol riche | 📊 Rendement moyen |
+| 11 | Température chaude **ET** Humidité élevée | 📊 Rendement moyen |
+| 12 | Température froide **OU** Température optimale **OU** Température chaude | 📊 Rendement moyen (règle par défaut) |
+
+### ⚠️ Règles pour Rendement Faible (6 règles)
+
+| # | Condition | Résultat |
+|---|-----------|----------|
+| 13 | Humidité faible | ⚠️ Rendement faible |
+| 14 | Température froide **ET** Sol pauvre | ⚠️ Rendement faible |
+| 15 | Température chaude **ET** Humidité faible | ⚠️ Rendement faible |
+| 16 | Précipitations insuffisantes **ET** Sol pauvre | ⚠️ Rendement faible |
+| 17 | Précipitations excessives **ET** Sol pauvre | ⚠️ Rendement faible |
+| 18 | Sol pauvre **ET** Humidité faible | ⚠️ Rendement faible |
+
+### 📐 Fonctions d'Appartenance
+
+**Humidité du Sol (0-100%)**
+- Faible: Trapèze [0, 0, 20, 40]
+- Moyenne: Triangle [30, 50, 70]
+- Élevée: Trapèze [60, 80, 100, 100]
+
+**Température (0-45°C)**
+- Froide: Trapèze [0, 0, 8, 18]
+- Optimale: Triangle [12, 22, 32]
+- Chaude: Trapèze [28, 35, 45, 45]
+
+**Précipitations (0-500mm)**
+- Insuffisantes: Trapèze [0, 0, 50, 100]
+- Adéquates: Triangle [80, 200, 350]
+- Excessives: Trapèze [300, 400, 500, 500]
+
+**Qualité du Sol (0-100)**
+- Pauvre: Trapèze [0, 0, 25, 40]
+- Moyenne: Triangle [30, 50, 70]
+- Riche: Trapèze [60, 80, 100, 100]
+
+**Rendement (0-100%)**
+- Faible: Trapèze [0, 0, 20, 35]
+- Moyen: Triangle [25, 50, 75]
+- Élevé: Trapèze [65, 85, 100, 100]
+
 ## 🛠️ Technologies Utilisées
 
 - **Backend**: Flask 3.0, Python 3.8+
-- **Logique Floue**: scikit-fuzzy
+- **Logique Floue**: scikit-fuzzy (Inférence Mamdani)
 - **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
 - **API**: REST avec CORS
-- **Design**: CSS moderne avec animations
+- **Design**: CSS moderne avec animations et thème sombre
 
 ## 📁 Structure du Projet
 
@@ -32,28 +113,26 @@ Projet_Logique_floue/
 ├── app.py                      # Point d'entrée principal (Factory Pattern)
 ├── config.py                   # Configuration centralisée
 ├── requirements.txt            # Dépendances Python
-├── .env.example               # Variables d'environnement
-├── .gitignore                 # Fichiers à ignorer
 │
-├── models/                    # Modèles de logique floue
+├── models/                     # Modèles de logique floue
 │   ├── __init__.py
-│   └── fuzzy_system.py       # Système expert flou
+│   └── fuzzy_system.py        # FuzzyAgriculturalYieldPredictor
 │
-├── routes/                    # Routes de l'application
+├── routes/                     # Routes de l'application
 │   ├── __init__.py
-│   ├── web.py                # Routes web (interface)
-│   └── api.py                # Routes API REST
+│   ├── web.py                 # Routes web (interface)
+│   └── api.py                 # Routes API REST
 │
-├── templates/                 # Templates HTML
-│   └── index.html            # Page principale
+├── templates/                  # Templates HTML
+│   └── index.html             # Page principale
 │
-├── static/                    # Fichiers statiques
+├── static/                     # Fichiers statiques
 │   ├── css/
-│   │   └── style.css         # Styles CSS
+│   │   └── style.css          # Styles CSS (thème sombre)
 │   └── js/
-│       └── main.js           # JavaScript
+│       └── main.js            # JavaScript interactif
 │
-└── logs/                      # Logs de l'application
+└── logs/                       # Logs de l'application
     └── precipitation_app.log
 ```
 
@@ -101,314 +180,104 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-5. **Configurer les variables d'environnement** (optionnel)
-
-```bash
-cp .env.example .env
-# Éditer .env avec vos paramètres
-```
-
-### Démarrage
-
-**Mode développement:**
+5. **Lancer l'application**
 
 ```bash
 python app.py
 ```
 
-L'application sera accessible à: **http://localhost:5000**
+ou sur Windows :
+```bash
+py app.py
+```
 
-**Mode production (avec Gunicorn):**
+6. **Accéder à l'application**
+
+Ouvrir dans un navigateur : [http://127.0.0.1:5000](http://127.0.0.1:5000)
+
+## 📡 API REST
+
+### Endpoints Disponibles
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api/health` | Vérifier l'état du serveur |
+| POST | `/api/predict` | Prédire le rendement agricole |
+| POST | `/api/batch-predict` | Prédictions en lot |
+| GET | `/api/info` | Informations sur le système |
+
+### Exemple de Requête
 
 ```bash
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
+curl -X POST http://127.0.0.1:5000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "humidite_sol": 60,
+    "temperature": 25,
+    "precipitations": 150,
+    "qualite_sol": 70
+  }'
 ```
 
-## 📖 Utilisation
+### Exemple de Réponse
 
-### Interface Web
-
-1. Ouvrir http://localhost:5000 dans votre navigateur
-2. Ajuster les curseurs ou saisir les valeurs:
-   - **Température**: 0-40°C
-   - **Pression**: 950-1050 hPa
-   - **Humidité**: 0-100%
-3. Cliquer sur "Calculer la Prédiction"
-4. Consulter les résultats détaillés:
-   - Probabilité de précipitation (%)
-   - Catégorie (Faible/Moyenne/Élevée)
-   - Analyse détaillée
-   - Degrés d'appartenance
-
-### API REST
-
-#### 1. Health Check
-
-```http
-GET /api/health
-```
-
-**Réponse:**
 ```json
 {
   "success": true,
-  "status": "healthy",
-  "service": "Precipitation Prediction API",
-  "version": "1.0.0"
-}
-```
-
-#### 2. Prédiction Simple
-
-```http
-POST /api/predict
-Content-Type: application/json
-
-{
-  "temperature": 25.0,
-  "pression": 1013.0,
-  "humidite": 70.0
-}
-```
-
-**Réponse:**
-```json
-{
-  "success": true,
-  "precipitation_value": 52.34,
-  "precipitation_category": "Moyenne",
-  "justification": "L'humidité est élevée (70%)...",
-  "inputs": {
-    "temperature": 25.0,
-    "pression": 1013.0,
-    "humidite": 70.0
-  },
-  "memberships": {
-    "temperature": {
-      "basse": 0.0,
-      "moyenne": 0.5,
-      "haute": 0.5
+  "data": {
+    "rendement_pourcentage": 75.5,
+    "rendement_tonnes_ha": 9.06,
+    "niveau": "Rendement élevé",
+    "memberships": {
+      "humidite_sol": {"faible": 0.0, "moyenne": 0.6, "elevee": 0.4},
+      "temperature": {"froide": 0.0, "optimale": 1.0, "chaude": 0.0},
+      "precipitations": {"faibles": 0.0, "moderees": 1.0, "abondantes": 0.0},
+      "qualite_sol": {"pauvre": 0.0, "moyenne": 0.4, "riche": 0.6}
     },
-    ...
+    "justification": "Conditions favorables pour un bon rendement..."
   }
 }
 ```
 
-#### 3. Prédictions en Lot
+## 🎨 Interface Utilisateur
 
-```http
-POST /api/batch-predict
-Content-Type: application/json
+L'interface propose :
 
-{
-  "predictions": [
-    {"temperature": 25, "pression": 1013, "humidite": 70},
-    {"temperature": 15, "pression": 990, "humidite": 85}
-  ]
-}
-```
+- **4 sliders interactifs** pour ajuster les paramètres
+- **Affichage en temps réel** des valeurs
+- **Résultat visuel** avec jauge colorée
+- **Barres de progression** pour les degrés d'appartenance
+- **Justification textuelle** de la prédiction
 
-#### 4. Informations Système
+## 📊 Interprétation des Résultats
 
-```http
-GET /api/info
-```
+| Rendement | Tonnes/ha | Interprétation |
+|-----------|-----------|----------------|
+| 0-33% | 0-4 t/ha | ⚠️ Rendement faible - Conditions défavorables |
+| 34-66% | 4-8 t/ha | 📊 Rendement moyen - Conditions acceptables |
+| 67-100% | 8-12 t/ha | ✅ Rendement élevé - Conditions optimales |
 
-### Exemples avec cURL
+## 🔧 Configuration
 
-**Prédiction simple:**
-
-```bash
-curl -X POST http://localhost:5000/api/predict \
-  -H "Content-Type: application/json" \
-  -d "{\"temperature\": 20, \"pression\": 1000, \"humidite\": 80}"
-```
-
-**Avec Python:**
+Les paramètres sont configurables dans `config.py` :
 
 ```python
-import requests
-
-url = "http://localhost:5000/api/predict"
-data = {
-    "temperature": 20.0,
-    "pression": 1000.0,
-    "humidite": 80.0
-}
-
-response = requests.post(url, json=data)
-result = response.json()
-
-print(f"Probabilité: {result['precipitation_value']}%")
-print(f"Catégorie: {result['precipitation_category']}")
+class Config:
+    SECRET_KEY = 'votre-clé-secrète'
+    DEBUG = False
+    
+class DevelopmentConfig(Config):
+    DEBUG = True
 ```
 
-## 🧠 Système de Logique Floue
+## 📝 Auteur
 
-### Variables d'Entrée
+**MOHAMED YASSIN DERBEL**
 
-1. **Température** (0-40°C)
-   - Basse: 0-15°C
-   - Moyenne: 10-30°C
-   - Haute: 25-40°C
+## 📄 Licence
 
-2. **Pression Atmosphérique** (950-1050 hPa)
-   - Basse: 950-1005 hPa
-   - Moyenne: 995-1025 hPa
-   - Haute: 1020-1050 hPa
-
-3. **Humidité Relative** (0-100%)
-   - Faible: 0-45%
-   - Moyenne: 35-75%
-   - Élevée: 65-100%
-
-### Variable de Sortie
-
-**Précipitation** (0-100%)
-- Faible: 0-40%
-- Moyenne: 30-70%
-- Élevée: 60-100%
-
-### Règles Floues (11 règles)
-
-1. Humidité élevée + Pression basse → Précipitation élevée
-2. Humidité élevée + Pression moyenne + Température basse → Précipitation élevée
-3. Humidité élevée + Température moyenne + Pression basse → Précipitation élevée
-4. Humidité moyenne + Pression basse → Précipitation moyenne
-5. Humidité élevée + Pression haute → Précipitation moyenne
-6. Humidité moyenne + Pression moyenne + Température basse → Précipitation moyenne
-7. Température haute + Humidité moyenne + Pression moyenne → Précipitation moyenne
-8. Humidité faible → Précipitation faible
-9. Pression haute + Humidité moyenne → Précipitation faible
-10. Pression haute + Humidité faible → Précipitation faible
-11. Température haute + Humidité faible → Précipitation faible
-
-## 🎨 Captures d'Écran
-
-### Interface Principale
-- Design moderne avec thème sombre
-- Sliders interactifs pour saisie rapide
-- Visualisation en temps réel
-
-### Résultats de Prédiction
-- Affichage clair du pourcentage
-- Barre de progression colorée
-- Justification détaillée
-- Graphiques des degrés d'appartenance
-
-## 🔧 Configuration Avancée
-
-### Variables d'Environnement (.env)
-
-```env
-FLASK_ENV=development        # development ou production
-DEBUG=True                   # True pour debug, False pour production
-SECRET_KEY=your-secret-key   # Clé secrète Flask
-HOST=0.0.0.0                # Hôte d'écoute
-PORT=5000                   # Port d'écoute
-LOG_LEVEL=INFO              # Niveau de logging
-```
-
-### Personnalisation du Système Flou
-
-Modifier `models/fuzzy_system.py` pour:
-- Ajouter/modifier des règles floues
-- Ajuster les fonctions d'appartenance
-- Changer les plages de valeurs
-
-### Personnalisation du Design
-
-Modifier `static/css/style.css` pour:
-- Changer les couleurs (variables CSS)
-- Adapter le layout responsive
-- Personnaliser les animations
-
-## 📊 Logging
-
-Les logs sont sauvegardés dans `logs/precipitation_app.log` avec rotation automatique (10 fichiers × 10 MB).
-
-**Format des logs:**
-```
-[2025-11-24 10:30:45] INFO in fuzzy_system: Système de logique floue initialisé
-[2025-11-24 10:31:12] INFO in fuzzy_system: Prédiction réussie: 65.5% (Moyenne)
-```
-
-## 🐛 Débogage
-
-### Problèmes Courants
-
-**1. Module non trouvé**
-```bash
-pip install -r requirements.txt
-```
-
-**2. Port déjà utilisé**
-```bash
-# Changer le port dans .env ou
-python app.py  # Il utilisera un port alternatif
-```
-
-**3. Erreur de validation**
-- Vérifier que les valeurs sont dans les plages acceptées
-- Consulter les logs dans `logs/precipitation_app.log`
-
-## 🧪 Tests
-
-### Test de l'API
-
-```bash
-# Test health check
-curl http://localhost:5000/api/health
-
-# Test prédiction
-curl -X POST http://localhost:5000/api/predict \
-  -H "Content-Type: application/json" \
-  -d "{\"temperature\": 20, \"pression\": 1013, \"humidite\": 60}"
-```
-
-## 📈 Améliorations Futures
-
-- [ ] Historique des prédictions
-- [ ] Export des résultats (PDF, CSV)
-- [ ] Comparaison avec données réelles
-- [ ] Machine Learning pour optimiser les règles
-- [ ] Support multi-langues
-- [ ] Mode hors-ligne (PWA)
-- [ ] Notifications push
-- [ ] Intégration avec APIs météo
-
-## 🤝 Contribution
-
-Les contributions sont les bienvenues! N'hésitez pas à:
-1. Fork le projet
-2. Créer une branche (`git checkout -b feature/amelioration`)
-3. Commit vos changements (`git commit -m 'Ajout fonctionnalité'`)
-4. Push vers la branche (`git push origin feature/amelioration`)
-5. Ouvrir une Pull Request
-
-## 📝 Licence
-
-Ce projet est développé à des fins éducatives et de recherche.
-
-## 👨‍💻 Auteur
-
-Projet de prédiction météorologique par logique floue
-Développé avec ❤️ et Python
-
-## 📞 Support
-
-Pour toute question ou problème:
-- Consulter la documentation
-- Vérifier les logs
-- Ouvrir une issue sur le dépôt
-
-## 🙏 Remerciements
-
-- scikit-fuzzy pour le moteur de logique floue
-- Flask pour le framework web
-- Font Awesome pour les icônes
-- La communauté Python
+Ce projet est sous licence MIT.
 
 ---
 
-**Bon codage! 🚀**
+*Projet réalisé dans le cadre du cours de Logique Floue - Prédiction du Rendement Agricole*

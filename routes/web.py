@@ -1,8 +1,8 @@
 # routes/web.py
-# Routes web pour l'interface utilisateur
+# Routes web pour l'interface utilisateur - Rendement Agricole
 
 from flask import Blueprint, render_template, request
-from models.fuzzy_system import FuzzyPrecipitationPredictor
+from models.fuzzy_system import FuzzyAgriculturalYieldPredictor
 import logging
 
 logger = logging.getLogger(__name__)
@@ -17,7 +17,7 @@ predictor = None
 def init_predictor(config=None):
     """Initialise le prédicteur flou"""
     global predictor
-    predictor = FuzzyPrecipitationPredictor(config)
+    predictor = FuzzyAgriculturalYieldPredictor(config)
     logger.info("Prédicteur Web initialisé")
 
 
@@ -31,24 +31,26 @@ def index():
     if request.method == 'POST':
         try:
             # Récupérer les données du formulaire
-            temperature = float(request.form.get('temperature', 0))
-            pression = float(request.form.get('pression', 0))
-            humidite = float(request.form.get('humidite', 0))
+            humidite_sol = float(request.form.get('humidite_sol', 50))
+            temperature = float(request.form.get('temperature', 22))
+            precipitations = float(request.form.get('precipitations', 200))
+            qualite_sol = float(request.form.get('qualite_sol', 60))
             
             inputs = {
+                'humidite_sol': humidite_sol,
                 'temperature': temperature,
-                'pression': pression,
-                'humidite': humidite
+                'precipitations': precipitations,
+                'qualite_sol': qualite_sol
             }
             
             # Effectuer la prédiction
-            prediction = predictor.predict(temperature, pression, humidite)
+            prediction = predictor.predict(humidite_sol, temperature, precipitations, qualite_sol)
             
             if not prediction['success']:
                 error_message = prediction.get('error', 'Erreur lors de la prédiction')
                 logger.error(f"Erreur de prédiction: {error_message}")
             else:
-                logger.info(f"Prédiction réussie: {prediction['precipitation_value']}%")
+                logger.info(f"Prédiction réussie: {prediction['rendement_value']}%")
                 
         except ValueError as e:
             error_message = "Veuillez entrer des valeurs numériques valides"
